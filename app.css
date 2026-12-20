@@ -113,6 +113,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .kat-chip.aus { background: none; color: var(--bleistift); }
 .kat-chip.aus::before { background: none; border: 1.5px solid var(--farbe); width: 6px; height: 6px; }
 .markierung-eintrag { grid-template-columns: 14px 1fr; align-items: start; }
+.markierung-zeile { display: flex; align-items: flex-start; gap: 4px; }
+.markierung-zeile .eintrag { flex: 1; min-width: 0; }
+.markierung-bearbeiten {
+  flex: none; margin-top: 4px; padding: 4px 8px; border: 1px solid var(--linie); border-radius: 3px;
+  background: var(--weiss); color: var(--planblau); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.markierung-bearbeiten:hover { border-color: var(--planblau); }
+.knopf-gefahr.bestaetigen { background: var(--rot); color: #fff; border-color: var(--rot); }
 .markierung-eintrag .punkt { width: 11px; height: 11px; border-radius: 50%; background: var(--farbe); margin-top: 5px; }
 .leer { color: var(--bleistift); padding: 0 8px; font-size: 14px; }
 

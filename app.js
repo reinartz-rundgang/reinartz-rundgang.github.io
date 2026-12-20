@@ -529,12 +529,12 @@ function baueMarkierungsListe() {
   $('#markierung-liste').innerHTML = liste.map((m) => {
     const st = standorte[indexVon(m.standort)];
     const k = GEWERK[m.kategorie] || GEWERK.sonstiges;
-    return `<button class="eintrag markierung-eintrag" data-markierung="${m.id}" style="--farbe:${k.farbe}">
+    return `<div class="markierung-zeile"><button class="eintrag markierung-eintrag" data-markierung="${m.id}" style="--farbe:${k.farbe}">
       <span class="punkt"></span>
       <span><div class="raum">${esc(m.titel)}</div>
       <div class="klein">${esc(k.name)}, Nr. ${st?.nr} ${esc(st?.raum)} (${esc(wohnung(st?.wohnung)?.name)})</div>
       ${m.text ? `<div class="klein">${esc(m.text)}</div>` : ''}</span>
-    </button>`;
+    </button>${kannSpeichern ? `<button class="markierung-bearbeiten" data-bearbeiten="${m.id}" title="Bearbeiten oder löschen" aria-label="Markierung bearbeiten oder löschen">Bearbeiten</button>` : ''}</div>`;
   }).join('');
   const gesamt = bearbeitung.markierungen.length;
   $('#markierung-leer').hidden = gesamt > 0;
@@ -569,6 +569,7 @@ function oeffneMarkierungsDialog(auftrag) {
   $('#markierung-titel').value = m.titel;
   $('#markierung-text').value = m.text;
   $('#markierung-loeschen').hidden = auftrag.neu;
+  loeschenZuruecksetzen();
   $('#markierung-dialog').hidden = false;
   setTimeout(() => $('#markierung-titel').focus(), 30);
 }
@@ -591,9 +592,22 @@ function markierungSpeichern(ereignis) {
   nachAenderung();
 }
 
+// Löschen in zwei Klicks statt confirm(): native Abfragen werden in App-Fenstern
+// und nach „keine weiteren Dialoge“ stillschweigend unterdrückt.
+function loeschenZuruecksetzen() {
+  const k = $('#markierung-loeschen');
+  k.textContent = 'Löschen';
+  k.classList.remove('bestaetigen');
+}
+
 function markierungLoeschen() {
+  const k = $('#markierung-loeschen');
+  if (!k.classList.contains('bestaetigen')) {
+    k.textContent = 'Wirklich löschen?';
+    k.classList.add('bestaetigen');
+    return;
+  }
   const m = offeneMarkierung.markierung;
-  if (!confirm(`Markierung „${m.titel}“ löschen?`)) return;
   bearbeitung.markierungen = bearbeitung.markierungen.filter((x) => x.id !== m.id);
   schliesseMarkierungsDialog();
   nachAenderung();
@@ -780,7 +794,7 @@ async function oeffneModell({ landung = false } = {}) {
   $('#modell-titel').textContent = daten.projekt;
   $('#modell-unter').textContent = `3D-Hausmodell mit ${standorte.length} Aufnahmestandorten`;
   if (!modell) {
-    const { Hausmodell } = await import('./modell.js?v=05ed44e6fd');
+    const { Hausmodell } = await import('./modell.js?v=7bea6b0146');
     let waende = null;
     try { waende = await (await fetch('data/waende.json')).json(); } catch { /* ohne Wände */ }
     modell = new Hausmodell($('#modell-flaeche'), {
@@ -894,6 +908,12 @@ function bindeBedienung() {
     baueMarkierungsListe();
   });
   $('#markierung-liste').addEventListener('click', (e) => {
+    const bearbeiten = e.target.closest('[data-bearbeiten]');
+    if (bearbeiten) {
+      const m = bearbeitung.markierungen.find((x) => x.id === bearbeiten.dataset.bearbeiten);
+      if (m) oeffneMarkierungsDialog({ neu: false, markierung: { ...m } });
+      return;
+    }
     const el = e.target.closest('[data-markierung]');
     if (!el) return;
     const m = bearbeitung.markierungen.find((x) => x.id === el.dataset.markierung);
